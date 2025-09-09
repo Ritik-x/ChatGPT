@@ -2,10 +2,13 @@ import { Server } from "socket.io";
 import cookie from "cookie";
 import jwt from "jsonwebtoken";
 import Usermodel from "../models/user.model.js";
-import generateResponse from "../service/ai.service.js";
+// import generateResponse from "../service/ai.service.js";
 import messageModel from "../models/message.model.js";
 import mongoose from "mongoose";
 import { response } from "express";
+// imports { createMemory } from "../service/pinconevector.service.js";
+import { createMemory, queryMemory } from "../service/pinconevector.service.js";
+import { generateResponse, generateVectors } from "../service/ai.service.js";
 
 const initServer = (httpServer) => {
   const io = new Server(httpServer, {
@@ -87,6 +90,9 @@ const initServer = (httpServer) => {
             };
           })
         );
+
+        const vector = await generateVectors(data.content);
+        console.log(vector);
 
         // AI se response nikalna
         const response = await generateResponse(

@@ -2,13 +2,19 @@ import { GoogleGenAI } from "@google/genai";
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
-async function generateResponse(prompt) {
+export async function generateResponse(prompt) {
   const response = await ai.models.generateContent({
-    model: "gemini-2.0-flash", // latest fast model
+    model: "gemini-2.0-flash",
     contents: prompt,
   });
-
-  return response.text;
+  return response.candidates[0].content.parts[0].text;
 }
 
-export default generateResponse;
+export async function generateVectors(prompt) {
+  const response = await ai.models.embedContent({
+    model: "gemini-embedding-001",
+    contents: prompt,
+    config: { outputDimensionality: 768 },
+  });
+  return response.embeddings;
+}
