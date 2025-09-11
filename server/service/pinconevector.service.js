@@ -18,7 +18,7 @@ export const queryMemory = async ({ queryVector, limit = 5, metaData }) => {
   const data = await indexNameChatGpt.query({
     vector: queryVector,
     topK: limit,
-    filter: metaData || undefined, // cleaner filter handling
+    filter: metaData ? { metaData } : undefined, // cleaner filter handling
   });
   return data.matches;
 };

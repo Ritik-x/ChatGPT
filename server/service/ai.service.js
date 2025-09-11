@@ -16,5 +16,7 @@ export async function generateVectors(prompt) {
     contents: prompt,
     config: { outputDimensionality: 768 },
   });
-  return response.embeddings;
+
+  // return response.embeddings;
+  return response.embeddings[0].values;
 }

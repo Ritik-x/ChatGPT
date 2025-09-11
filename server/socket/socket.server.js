@@ -5,10 +5,11 @@ import Usermodel from "../models/user.model.js";
 // import generateResponse from "../service/ai.service.js";
 import messageModel from "../models/message.model.js";
 import mongoose from "mongoose";
-import { response } from "express";
+import { response, text } from "express";
 // imports { createMemory } from "../service/pinconevector.service.js";
 import { createMemory, queryMemory } from "../service/pinconevector.service.js";
 import { generateResponse, generateVectors } from "../service/ai.service.js";
+import { chat } from "@pinecone-database/pinecone/dist/assistant/data/chat.js";
 
 const initServer = (httpServer) => {
   const io = new Server(httpServer, {
@@ -68,7 +69,7 @@ const initServer = (httpServer) => {
           ? data.chat
           : undefined;
 
-        await messageModel.create({
+        const message = await messageModel.create({
           ...(chatId ? { chat: chatId } : {}),
           user: socket.user._id,
           content: data.content,
@@ -91,9 +92,25 @@ const initServer = (httpServer) => {
           })
         );
 
-        const vector = await generateVectors(data.content);
-        console.log(vector);
+        const vectors = await generateVectors(data.content);
+        console.log(vectors);
 
+        const memory = await queryMemory({
+          queryVector: vectors,
+          limit: 2,
+          metaData: {},
+        });
+        console.log(memory);
+
+        await createMemory({
+          vectors,
+          messageID: message._id,
+          metaData: {
+            chat: data.chat,
+            user: socket.user._id,
+            text: data.content,
+          },
+        });
         // AI se response nikalna
         const response = await generateResponse(
           data.content,
@@ -106,12 +123,24 @@ const initServer = (httpServer) => {
         );
 
         console.log(response);
-        await messageModel.create({
+        const responseMessage = await messageModel.create({
           ...(chatId ? { chat: chatId } : {}),
           user: socket.user._id,
           // content: data.content,
           content: response,
           role: "model",
+        });
+
+        const responseVectors = await generateVectors(response);
+
+        await createMemory({
+          vectors: responseVectors,
+          messageID: responseMessage._id,
+          metaData: {
+            chat: data.chat,
+            user: socket.user._id,
+            text: response,
+          },
         });
 
         // ✅ object emit karna hamesha {} ke andar hota hai
